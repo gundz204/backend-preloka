@@ -1,3 +1,4 @@
+// models/User.js
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
@@ -6,12 +7,12 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
   phone_number: { type: String },
-  address: { type: String },
+  address: { type: mongoose.Schema.Types.ObjectId, ref: "Address" },  // referensi ke Address
+  balance: { type: mongoose.Schema.Types.ObjectId, ref: "Balance" },  // referensi ke Balance
   poin: { type: Number, default: 0 },
   role: { type: String, enum: ["admin", "user", "seller"], default: "user" },
   isVerified: { type: Boolean, default: false },
   verificationToken: { type: String },
-  balance: { type: Number, default: 0 },
   sellerRequest: { type: String, enum: ["none", "pending", "approved", "rejected"], default: "none" }
 }, { timestamps: true });
 

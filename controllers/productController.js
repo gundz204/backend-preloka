@@ -112,7 +112,10 @@ exports.updateProductDetail = async (req, res) => {
 // Admin get pending products
 exports.getPendingProducts = async (req, res) => {
   try {
-    const products = await Product.find({ isVerified: null }).populate("seller_id", "name email");
+    const products = await Product.find({ isVerified: null })
+      .populate("seller_id", "name email")
+      .populate("category", "name description"); // tambahkan ini
+
     res.status(200).json(products);
   } catch (err) {
     res.status(500).json({ msg: err.message });

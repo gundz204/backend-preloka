@@ -23,6 +23,7 @@ app.use("/api/order", require("./routes/orderRoutes"));
 app.use("/api/cart", require("./routes/cartRoutes"));
 app.use("/api/review", require("./routes/reviewRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
+app.use("/api/withdraw", require("./routes/withdrawRoutes"));
 
 // Error handling middleware (opsional, biar rapi kalau error)
 app.use((err, req, res, next) => {

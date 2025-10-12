@@ -1,11 +1,22 @@
+// config/db.js
 const mongoose = require("mongoose");
+require("dotenv").config();
 
 const connectDB = async () => {
+  const URI = process.env.MONGODB_URI; // harus sesuai .env
+  if (!URI) {
+    console.error("❌ MONGODB_URI tidak ditemukan di .env");
+    process.exit(1);
+  }
+
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log("MongoDB connected...");
+    await mongoose.connect(URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    console.log("✅ MongoDB connected...");
   } catch (error) {
-    console.error(error.message);
+    console.error("❌ MongoDB connection error:", error.message);
     process.exit(1);
   }
 };

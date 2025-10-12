@@ -1,32 +1,50 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const Address = require("../models/Address");
+const Balance = require("../models/Balance");
 const sendEmail = require("../utils/sendEmail");
 
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, username, phone_number, address } = req.body;
+    const { 
+      name, email, password, username, phone_number,
+      address: addrData,        // { street, district, city, province, region, postalCode }
+      balance: balanceData      // { amount, bankName, accountNumber, accountHolder }
+    } = req.body;
 
     const userExist = await User.findOne({ email });
     if (userExist) return res.status(400).json({ msg: "Email already exists" });
 
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Create address
+    const address = await Address.create(addrData);
+
+    // Create balance
+    const balance = await Balance.create(balanceData);
+
+    // Create verification token
     const verificationToken = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: "1d" });
 
+    // Create user
     const user = await User.create({
       name,
       username,
       email,
       password: hashedPassword,
       phone_number,
-      address,
-      role: "user",          // 🚨 force jadi user
-      poin: 0,               // default poin
-      isVerified: false,     // default belum verifikasi
-      isSeller: false,       // default bukan seller
-      verificationToken
+      address: address._id,
+      balance: balance._id,
+      role: "user",
+      poin: 0,
+      isVerified: false,
+      verificationToken,
+      sellerRequest: "none"
     });
 
+    // Send verification email
     const verifyUrl = `http://localhost:${process.env.PORT}/api/auth/verify/${verificationToken}`;
     await sendEmail(
       email,
@@ -37,6 +55,7 @@ exports.register = async (req, res) => {
 
     res.status(201).json({ msg: "User registered, check email for verification link" });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ msg: err.message });
   }
 };
@@ -135,7 +154,7 @@ exports.rejectSeller = async (req, res) => {
 
     if (!user) return res.status(404).json({ msg: "User not found" });
 
-    user.sellerRequest = "approved";
+    user.sellerRequest = "rejected";
     await user.save();
 
     res.json({ msg: "Request seller ditolak" });
@@ -163,7 +182,6 @@ exports.deleteUser = async (req, res) => {
 
 exports.getUserByToken = async (req, res) => {
   try {
-    // Ambil token dari header
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ msg: 'Token tidak ditemukan' });
@@ -171,12 +189,15 @@ exports.getUserByToken = async (req, res) => {
 
     const token = authHeader.split(' ')[1];
 
-    // Verifikasi token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const userId = decoded.id; // pastikan payload token berisi field "id"
+    const userId = decoded.id;
 
-    // Cari user di database
-    const user = await User.findById(userId).select('-password'); // exclude password
+    // Cari user dan populate address & balance
+    const user = await User.findById(userId)
+      .select('-password')
+      .populate('address')  // populate address
+      .populate('balance'); // populate balance
+
     if (!user) {
       return res.status(404).json({ msg: 'User tidak ditemukan' });
     }
